@@ -1,0 +1,1328 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RANDOM NUMBER CUSTOM - Sistem Pengundian Profesional</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet">
+    <!-- Tone.js untuk Efek Suara Profesional -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Font Awesome untuk Ikon -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Canvas Confetti untuk Perayaan -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        :root {
+            --primary-navy: #0a1128;
+            --secondary-dark: #050814;
+            --accent-gold: #d4af37;
+            --accent-gold-light: #f3e5ab;
+            --accent-gold-dark: #aa820a;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--secondary-dark);
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+
+        .font-mono-num {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Tema Dinamis berdasarkan pilihan Admin */
+        body.theme-navy-gold {
+            --bg-main: #050814;
+            --bg-card: #0a1128;
+            --border-accent: rgba(212, 175, 55, 0.3);
+            --text-accent: #d4af37;
+            --btn-gradient: linear-gradient(135deg, #d4af37 0%, #aa820a 100%);
+            --btn-text: #050814;
+        }
+
+        body.theme-royal-blue {
+            --bg-main: #020617;
+            --bg-card: #0f172a;
+            --border-accent: rgba(56, 189, 248, 0.3);
+            --text-accent: #38bdf8;
+            --btn-gradient: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+            --btn-text: #ffffff;
+        }
+
+        body.theme-emerald-black {
+            --bg-main: #030712;
+            --bg-card: #064e3b;
+            --border-accent: rgba(52, 211, 153, 0.3);
+            --text-accent: #34d399;
+            --btn-gradient: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            --btn-text: #022c22;
+        }
+
+        .dynamic-bg-main { background-color: var(--bg-main); }
+        .dynamic-bg-card { background-color: var(--bg-card); }
+        .dynamic-border { border-color: var(--border-accent); }
+        .dynamic-text-accent { color: var(--text-accent); }
+        .dynamic-btn {
+            background: var(--btn-gradient);
+            color: var(--btn-text);
+        }
+
+        /* Efek Glow & Slot Machine */
+        .slot-display {
+            text-shadow: 0 0 30px rgba(212, 175, 55, 0.4);
+            background: radial-gradient(circle at center, rgba(212, 175, 55, 0.12) 0%, rgba(10, 17, 40, 0.9) 75%);
+            box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.8), 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        .slot-rolling {
+            animation: pulseGlow 0.15s infinite alternate;
+        }
+
+        @keyframes pulseGlow {
+            from { transform: scale(0.99); filter: brightness(1); }
+            to { transform: scale(1.01); filter: brightness(1.3); }
+        }
+
+        .gold-shimmer {
+            background: linear-gradient(90deg, #aa820a 0%, #f3e5ab 50%, #aa820a 100%);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: shimmer 3s linear infinite;
+        }
+
+        @keyframes shimmer {
+            to { background-position: 200% center; }
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #050814; }
+        ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #d4af37; }
+    </style>
+</head>
+<body class="theme-navy-gold dynamic-bg-main min-h-screen flex flex-col justify-between transition-colors duration-300">
+
+    <!-- MODAL NOTIFIKASI & KONFIRMASI KUSTOM (PENGGANTI ALERT/CONFIRM) -->
+    <div id="customModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div class="dynamic-bg-card border dynamic-border rounded-2xl max-w-md w-full p-6 shadow-2xl transform transition-all">
+            <div class="flex items-center gap-3 mb-4">
+                <div id="modalIcon" class="w-10 h-10 rounded-full flex items-center justify-center bg-amber-500/20 text-amber-400 text-xl">
+                    <i class="fas fa-info-circle"></i>
+                </div>
+                <h3 id="modalTitle" class="text-lg font-bold text-white">Pemberitahuan</h3>
+            </div>
+            <p id="modalMessage" class="text-slate-300 text-sm leading-relaxed mb-6">Pesan sistem.</p>
+            <div id="modalActions" class="flex justify-end gap-3">
+                <button id="modalCancelBtn" class="hidden px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-semibold transition">Batal</button>
+                <button id="modalConfirmBtn" class="px-5 py-2 rounded-xl dynamic-btn text-sm font-bold shadow-lg transition transform active:scale-95">Mengerti</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- NAVBAR / HEADER -->
+    <header class="border-b dynamic-border dynamic-bg-card/80 backdrop-blur-md sticky top-0 z-40">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
+            <div class="flex items-center gap-2.5 cursor-pointer" onclick="navigateTo('public')">
+                <div class="w-8 h-8 rounded-lg dynamic-btn flex items-center justify-center shadow">
+                    <i class="fas fa-dice text-sm"></i>
+                </div>
+                <span class="font-extrabold text-sm sm:text-base tracking-wide text-white">RANDOM NUMBER <span class="dynamic-text-accent">CUSTOM</span></span>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <!-- Indikator Suara -->
+                <button id="soundTogglePublic" onclick="toggleLocalMute()" title="Suara Lokal" class="p-2 rounded-lg bg-slate-900/80 border border-slate-800 text-slate-300 hover:text-white transition text-xs">
+                    <i id="soundIconPublic" class="fas fa-volume-up"></i>
+                </button>
+
+                <!-- Tombol Navigasi Halaman Publik -->
+                <button id="navPublicBtn" onclick="navigateTo('public')" class="hidden px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold transition flex items-center gap-1.5">
+                    <i class="fas fa-home"></i> <span>Undian</span>
+                </button>
+
+                <!-- Tombol Navigasi Admin -->
+                <button id="navAdminBtn" onclick="navigateTo('admin')" class="px-3 py-1.5 rounded-lg border dynamic-border hover:bg-white/5 dynamic-text-accent text-xs font-semibold transition flex items-center gap-1.5">
+                    <i class="fas fa-cog"></i> <span id="navAdminText">Admin</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- KONTEN UTAMA -->
+    <main class="flex-grow max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-10">
+
+        <!-- ==========================================
+             VIEW 1: HALAMAN PENGACAKAN PUBLIK (SIMPLE & TANPA LOGIN)
+             ========================================== -->
+        <section id="publicView" class="space-y-6 max-w-2xl mx-auto">
+            <!-- Judul Acara Kustom dari Admin -->
+            <div class="text-center space-y-1.5">
+                <h2 id="displayEventTitle" class="text-2xl sm:text-4xl font-black text-white tracking-tight">
+                    MEMUAT ACARA...
+                </h2>
+            </div>
+
+            <!-- Mesin Pengacakan Simple -->
+            <div class="slot-display border dynamic-border rounded-3xl p-6 sm:p-10 text-center">
+                <p class="text-[11px] uppercase tracking-[0.2em] text-slate-400 font-semibold mb-3">NOMOR TERPILIH</p>
+
+                <!-- Area Angka Besar -->
+                <div id="slotNumberContainer" class="min-h-[120px] sm:min-h-[150px] flex flex-wrap items-center justify-center gap-3 sm:gap-5 my-2">
+                    <div id="mainSlotNumber" class="font-mono-num text-6xl sm:text-8xl font-black gold-shimmer tracking-wider select-none">
+                        ---
+                    </div>
+                </div>
+
+                <!-- Pesan Status -->
+                <div id="slotStatusBanner" class="mt-3 min-h-[24px]">
+                    <p id="slotSubMessage" class="text-xs text-slate-400">Klik tombol di bawah untuk mengacak nomor</p>
+                </div>
+
+                <!-- Tombol Acak Nomor -->
+                <div class="mt-6">
+                    <button id="btnDrawNumber" onclick="handlePublicDraw()" disabled class="w-full sm:w-auto min-w-[220px] px-8 py-4 rounded-2xl dynamic-btn font-black text-base sm:text-lg tracking-wider uppercase shadow-lg hover:brightness-110 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2.5 mx-auto">
+                        <i class="fas fa-random"></i>
+                        <span id="btnDrawText">MEMUAT...</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Riwayat Nomor Keluar (Ringkas) -->
+            <div class="dynamic-bg-card border dynamic-border rounded-2xl p-5">
+                <div class="flex items-center justify-between border-b border-slate-800/80 pb-3 mb-4">
+                    <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                        <i class="fas fa-list-ol dynamic-text-accent"></i> Nomor Sudah Keluar (<span id="statDrawnCount" class="font-mono-num">0</span>)
+                    </h3>
+                    <span class="text-[11px] text-slate-400">Otomatis tersimpan</span>
+                </div>
+
+                <div id="publicHistoryContainer" class="space-y-2 max-h-[300px] overflow-y-auto pr-1">
+                    <div class="text-center py-6 text-slate-500 text-xs">
+                        Belum ada nomor yang keluar.
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==========================================
+             VIEW 2: HALAMAN LOGIN ADMIN
+             ========================================== -->
+        <section id="adminLoginView" class="hidden max-w-md mx-auto py-8">
+            <div class="dynamic-bg-card border dynamic-border rounded-3xl p-6 sm:p-8 shadow-2xl">
+                <div class="text-center mb-8">
+                    <div class="w-16 h-16 rounded-2xl dynamic-btn mx-auto flex items-center justify-center shadow-lg mb-4">
+                        <i class="fas fa-lock text-2xl"></i>
+                    </div>
+                    <h2 class="text-2xl font-black text-white">LOGIN ADMIN</h2>
+                    <p class="text-xs sm:text-sm text-slate-400 mt-1">Masuk untuk mengelola pengaturan pengundian</p>
+                </div>
+
+                <!-- Pesan Kesalahan Login -->
+                <div id="loginErrorBox" class="hidden mb-5 p-3.5 rounded-xl bg-red-500/10 border border-red-500/40 text-red-400 text-xs sm:text-sm flex items-center gap-2.5">
+                    <i class="fas fa-exclamation-triangle text-base"></i>
+                    <span id="loginErrorText">Username atau password salah!</span>
+                </div>
+
+                <form id="adminLoginForm" onsubmit="handleAdminLogin(event)" class="space-y-5">
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">Username Admin</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-500">
+                                <i class="fas fa-user"></i>
+                            </span>
+                            <input type="text" id="adminUsernameInput" required autocomplete="off" placeholder="Masukkan username"
+                                class="w-full pl-10 pr-4 py-3 rounded-xl bg-slate-950/80 border border-slate-800 focus:border-amber-500 focus:outline-none text-white text-sm transition">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">Password</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-500">
+                                <i class="fas fa-key"></i>
+                            </span>
+                            <input type="password" id="adminPasswordInput" required placeholder="Masukkan password"
+                                class="w-full pl-10 pr-12 py-3 rounded-xl bg-slate-950/80 border border-slate-800 focus:border-amber-500 focus:outline-none text-white text-sm transition">
+                            <button type="button" onclick="togglePasswordVisibility()" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-white transition">
+                                <i id="eyeIcon" class="fas fa-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="submit" id="btnLoginSubmit" class="w-full py-3.5 rounded-xl dynamic-btn font-bold text-sm uppercase tracking-wider shadow-lg hover:brightness-110 transition transform active:scale-95">
+                        MASUK KE DASHBOARD
+                    </button>
+                </form>
+
+                <div class="mt-6 text-center">
+                    <button onclick="navigateTo('public')" class="text-xs text-slate-400 hover:text-white transition">
+                        <i class="fas fa-arrow-left mr-1"></i> Kembali ke Halaman Pengacakan Publik
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==========================================
+             VIEW 3: DASHBOARD ADMIN
+             ========================================== -->
+        <section id="adminDashboardView" class="hidden space-y-8">
+            <!-- Header Dashboard -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 dynamic-bg-card border dynamic-border rounded-3xl p-6">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="px-2.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-400 text-[10px] font-bold uppercase tracking-wider">Sesi Admin Terverifikasi</span>
+                    </div>
+                    <h2 class="text-2xl font-black text-white mt-1">DASHBOARD PENGATURAN</h2>
+                    <p class="text-xs sm:text-sm text-slate-400">Semua perubahan akan langsung diterapkan ke halaman pengacakan publik secara real-time.</p>
+                </div>
+                <button onclick="handleAdminLogout()" class="px-5 py-2.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-400 font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2 self-start sm:self-auto">
+                    <i class="fas fa-sign-out-alt"></i> LOGOUT ADMIN
+                </button>
+            </div>
+
+            <!-- Statistik Admin Lengkap -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="dynamic-bg-card border dynamic-border rounded-2xl p-5">
+                    <p class="text-xs text-slate-400 font-semibold uppercase">Rentang Nomor</p>
+                    <p id="adminStatRange" class="text-xl sm:text-2xl font-black text-white mt-1 font-mono-num">1 - 100</p>
+                </div>
+                <div class="dynamic-bg-card border dynamic-border rounded-2xl p-5">
+                    <p class="text-xs text-slate-400 font-semibold uppercase">Total Slot Nomor</p>
+                    <p id="adminStatTotal" class="text-xl sm:text-2xl font-black text-white mt-1 font-mono-num">100</p>
+                </div>
+                <div class="dynamic-bg-card border dynamic-border rounded-2xl p-5">
+                    <p class="text-xs text-slate-400 font-semibold uppercase">Sudah Terpilih</p>
+                    <p id="adminStatDrawn" class="text-xl sm:text-2xl font-black dynamic-text-accent mt-1 font-mono-num">0</p>
+                </div>
+                <div class="dynamic-bg-card border dynamic-border rounded-2xl p-5">
+                    <p class="text-xs text-slate-400 font-semibold uppercase">Masih Tersedia</p>
+                    <p id="adminStatAvailable" class="text-xl sm:text-2xl font-black text-emerald-400 mt-1 font-mono-num">100</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                <!-- Kolom Kiri: Form Pengaturan -->
+                <div class="lg:col-span-7 dynamic-bg-card border dynamic-border rounded-3xl p-6 sm:p-8 space-y-6">
+                    <h3 class="text-lg font-bold text-white border-b border-slate-800 pb-3 flex items-center gap-2">
+                        <i class="fas fa-sliders-h dynamic-text-accent"></i> Konfigurasi Pengundian
+                    </h3>
+
+                    <div class="space-y-4">
+                        <!-- Nama Acara / Judul Pengundian -->
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">Nama Acara / Judul Pengundian</label>
+                            <input type="text" id="cfgTitle" placeholder="Contoh: DOORPRIZE FAMILY GATHERING 2026"
+                                class="w-full px-4 py-3 rounded-xl bg-slate-950/80 border border-slate-800 focus:border-amber-500 focus:outline-none text-white text-sm">
+                        </div>
+
+                        <!-- Nomor Awal & Nomor Akhir -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">Nomor Awal (Min)</label>
+                                <input type="number" id="cfgStartNum" min="0" max="999999"
+                                    class="w-full px-4 py-3 rounded-xl bg-slate-950/80 border border-slate-800 focus:border-amber-500 focus:outline-none text-white text-sm font-mono-num">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">Nomor Akhir (Max)</label>
+                                <input type="number" id="cfgEndNum" min="1" max="999999"
+                                    class="w-full px-4 py-3 rounded-xl bg-slate-950/80 border border-slate-800 focus:border-amber-500 focus:outline-none text-white text-sm font-mono-num">
+                            </div>
+                        </div>
+
+                        <!-- Jumlah Nomor per Sekali Acak & Tema Warna -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">Jumlah Nomor Diacak (Sekali Klik)</label>
+                                <input type="number" id="cfgBatchCount" min="1" max="20" value="1"
+                                    class="w-full px-4 py-3 rounded-xl bg-slate-950/80 border border-slate-800 focus:border-amber-500 focus:outline-none text-white text-sm font-mono-num">
+                                <p class="text-[11px] text-slate-500 mt-1">Maksimal 20 nomor sekaligus.</p>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">Tema Warna Aplikasi</label>
+                                <select id="cfgTheme" class="w-full px-4 py-3 rounded-xl bg-slate-950/80 border border-slate-800 focus:border-amber-500 focus:outline-none text-white text-sm">
+                                    <option value="theme-navy-gold">Navy, Hitam & Emas (Default)</option>
+                                    <option value="theme-royal-blue">Royal Blue & Cyan</option>
+                                    <option value="theme-emerald-black">Emerald & Hitam Elegan</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Toggle Efek Suara -->
+                        <div class="flex items-center justify-between p-4 rounded-2xl bg-slate-950/60 border border-slate-800">
+                            <div>
+                                <p class="text-sm font-bold text-white">Efek Suara Pengacakan</p>
+                                <p class="text-xs text-slate-400">Aktifkan efek suara mesin slot dan kemenangan untuk semua pengguna</p>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" id="cfgSoundEnabled" class="sr-only peer" checked>
+                                <div class="w-11 h-6 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500"></div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Tombol Aksi Admin -->
+                    <div class="pt-4 border-t border-slate-800 flex flex-col sm:flex-row gap-3">
+                        <button onclick="saveAdminSettings()" id="btnSaveSettings" class="flex-1 py-3.5 px-6 rounded-xl dynamic-btn font-bold text-sm uppercase tracking-wider shadow-lg hover:brightness-110 transition flex items-center justify-center gap-2">
+                            <i class="fas fa-save"></i> SIMPAN PENGATURAN
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                        <button onclick="confirmResetDraw()" class="py-3 px-4 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-400 font-bold text-xs uppercase tracking-wider transition flex items-center justify-center gap-2">
+                            <i class="fas fa-sync-alt"></i> RESET PENGACAKAN
+                        </button>
+                        <button onclick="confirmClearHistory()" class="py-3 px-4 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-400 font-bold text-xs uppercase tracking-wider transition flex items-center justify-center gap-2">
+                            <i class="fas fa-trash-alt"></i> HAPUS RIWAYAT
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Kolom Kanan: Monitoring Nomor Keluar & Tersedia -->
+                <div class="lg:col-span-5 space-y-6">
+                    <!-- Daftar Nomor Sudah Keluar -->
+                    <div class="dynamic-bg-card border dynamic-border rounded-3xl p-6">
+                        <div class="flex items-center justify-between mb-3">
+                            <h4 class="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> Nomor Sudah Keluar (<span id="adminDrawnBadge">0</span>)
+                            </h4>
+                        </div>
+                        <div id="adminDrawnNumbersList" class="flex flex-wrap gap-2 max-h-48 overflow-y-auto p-3 rounded-2xl bg-slate-950/70 border border-slate-800/80 text-xs font-mono-num">
+                            <span class="text-slate-500">Belum ada nomor keluar.</span>
+                        </div>
+                    </div>
+
+                    <!-- Daftar Nomor Belum Keluar -->
+                    <div class="dynamic-bg-card border dynamic-border rounded-3xl p-6">
+                        <div class="flex items-center justify-between mb-3">
+                            <h4 class="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span> Nomor Belum Keluar (<span id="adminAvailBadge">0</span>)
+                            </h4>
+                        </div>
+                        <div id="adminAvailableNumbersList" class="flex flex-wrap gap-1.5 max-h-56 overflow-y-auto p-3 rounded-2xl bg-slate-950/70 border border-slate-800/80 text-xs font-mono-num">
+                            <span class="text-slate-500">Memuat data...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="border-t dynamic-border dynamic-bg-card/50 py-6 mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+            <p>&copy; 2026 <strong class="text-white">RANDOM NUMBER CUSTOM</strong>. Sistem Pengundian Cloud Real-Time.</p>
+            <div class="flex items-center gap-4">
+                <button onclick="navigateTo('public')" class="hover:text-white transition">Halaman Utama</button>
+                <span>&bull;</span>
+                <button onclick="navigateTo('admin')" class="hover:text-amber-400 transition">Panel Admin</button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- FIREBASE & LOGIKA APLIKASI -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Konfigurasi Firebase dari Environment
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'random-number-custom-default';
+        const firebaseConfig = (typeof __firebase_config !== 'undefined' && __firebase_config) ? JSON.parse(__firebase_config) : null;
+
+        let app, auth, db;
+        let useCloudDatabase = false;
+        let currentUser = null;
+        let isAdminLoggedIn = false;
+        let adminSessionToken = null;
+        let isDrawing = false;
+        let localMuted = false;
+
+        // Kredensial Admin (Password di-hash menggunakan SHA-256)
+        const ADMIN_USERNAME = "LOBB";
+        // SHA-256 dari "12345" -> 5994471abb01112afcc18159f6cc74b4f511b99806da59b3caf5a9c173cacfc5
+        const ADMIN_PASSWORD_HASH = "5994471abb01112afcc18159f6cc74b4f511b99806da59b3caf5a9c173cacfc5";
+        const SESSION_STORAGE_KEY = "rnc_admin_token";
+        let serverMemorySessionToken = null;
+
+        // State Global Aplikasi (Tersinkronisasi dengan Firestore atau In-Memory Fallback)
+        let appState = {
+            title: "UNDIAN UTAMA GRAND PRIZE",
+            startNum: 1,
+            endNum: 100,
+            batchCount: 1,
+            theme: "theme-navy-gold",
+            soundEnabled: true,
+            drawnNumbers: [], // Array angka yang sudah keluar
+            history: [],      // Array objek { number, timestamp, epoch }
+            lastDrawnBatch: []
+        };
+
+        // Referensi Dokumen Publik di Firestore (Sesuai Rule 1: /artifacts/{appId}/public/data/{collectionName})
+        const getLotteryDocRef = () => doc(db, 'artifacts', appId, 'public', 'data', 'lottery_system', 'main_state');
+        const getAdminSessionDocRef = () => doc(db, 'artifacts', appId, 'public', 'data', 'lottery_admin', 'active_session');
+
+        // Fungsi Helper SHA-256 untuk Keamanan Password
+        async function sha256(message) {
+            const msgBuffer = new TextEncoder().encode(message);
+            const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        // Algoritma Fisher-Yates Shuffle (Wajib sesuai spesifikasi)
+        function fisherYatesShuffle(array) {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                // Gunakan crypto.getRandomValues untuk keacakan kriptografis yang adil
+                const randomBuffer = new Uint32Array(1);
+                crypto.getRandomValues(randomBuffer);
+                const j = randomBuffer[0] % (i + 1);
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        // ==========================================
+        // SISTEM SUARA (TONE.JS - TANPA URL EKSTERNAL)
+        // ==========================================
+        let tickSynth, winSynth;
+        function initAudio() {
+            if (!tickSynth) {
+                tickSynth = new Tone.MembraneSynth({
+                    pitchDecay: 0.01,
+                    octaves: 2,
+                    oscillator: { type: "sine" },
+                    envelope: { attack: 0.001, decay: 0.05, sustain: 0, release: 0.01 }
+                }).toDestination();
+                tickSynth.volume.value = -10;
+            }
+            if (!winSynth) {
+                winSynth = new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: "triangle" },
+                    envelope: { attack: 0.02, decay: 0.3, sustain: 0.2, release: 0.8 }
+                }).toDestination();
+                winSynth.volume.value = -6;
+            }
+        }
+
+        function playTickSound() {
+            if (localMuted || !appState.soundEnabled) return;
+            try {
+                if (Tone.context.state !== 'running') Tone.start();
+                initAudio();
+                tickSynth.triggerAttackRelease("C5", "32n");
+            } catch (e) {}
+        }
+
+        function playWinSound() {
+            if (localMuted || !appState.soundEnabled) return;
+            try {
+                if (Tone.context.state !== 'running') Tone.start();
+                initAudio();
+                const now = Tone.now();
+                winSynth.triggerAttackRelease(["C5", "E5", "G5"], "8n", now);
+                winSynth.triggerAttackRelease(["C5", "E5", "G5", "C6"], "2n", now + 0.15);
+            } catch (e) {}
+        }
+
+        window.toggleLocalMute = () => {
+            localMuted = !localMuted;
+            const icon = document.getElementById('soundIconPublic');
+            icon.className = localMuted ? "fas fa-volume-mute text-red-400" : "fas fa-volume-up";
+        };
+
+        // ==========================================
+        // MODAL DIALOG KUSTOM
+        // ==========================================
+        window.showModal = (title, message, type = 'info', onConfirm = null) => {
+            const modal = document.getElementById('customModal');
+            const iconEl = document.getElementById('modalIcon');
+            const titleEl = document.getElementById('modalTitle');
+            const msgEl = document.getElementById('modalMessage');
+            const cancelBtn = document.getElementById('modalCancelBtn');
+            const confirmBtn = document.getElementById('modalConfirmBtn');
+
+            titleEl.textContent = title;
+            msgEl.textContent = message;
+
+            if (type === 'error') {
+                iconEl.className = "w-10 h-10 rounded-full flex items-center justify-center bg-red-500/20 text-red-400 text-xl";
+                iconEl.innerHTML = '<i class="fas fa-times-circle"></i>';
+            } else if (type === 'warning') {
+                iconEl.className = "w-10 h-10 rounded-full flex items-center justify-center bg-amber-500/20 text-amber-400 text-xl";
+                iconEl.innerHTML = '<i class="fas fa-exclamation-triangle"></i>';
+            } else if (type === 'success') {
+                iconEl.className = "w-10 h-10 rounded-full flex items-center justify-center bg-emerald-500/20 text-emerald-400 text-xl";
+                iconEl.innerHTML = '<i class="fas fa-check-circle"></i>';
+            } else {
+                iconEl.className = "w-10 h-10 rounded-full flex items-center justify-center bg-blue-500/20 text-blue-400 text-xl";
+                iconEl.innerHTML = '<i class="fas fa-info-circle"></i>';
+            }
+
+            if (onConfirm) {
+                cancelBtn.classList.remove('hidden');
+                confirmBtn.textContent = "Ya, Lanjutkan";
+                cancelBtn.onclick = () => modal.classList.add('hidden');
+                confirmBtn.onclick = () => {
+                    modal.classList.add('hidden');
+                    onConfirm();
+                };
+            } else {
+                cancelBtn.classList.add('hidden');
+                confirmBtn.textContent = "Mengerti";
+                confirmBtn.onclick = () => modal.classList.add('hidden');
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        // ==========================================
+        // INISIALISASI FIREBASE & SINKRONISASI REAL-TIME
+        // ==========================================
+        async function initApp() {
+            if (!firebaseConfig || Object.keys(firebaseConfig).length === 0) {
+                // Gunakan mode in-memory langsung agar aplikasi langsung siap digunakan tanpa error
+                useCloudDatabase = false;
+                currentUser = { uid: 'local-session-' + crypto.randomUUID() };
+                updateConnectionStatus(true);
+                renderAllUI();
+
+                const savedToken = sessionStorage.getItem(SESSION_STORAGE_KEY);
+                if (savedToken) {
+                    isAdminLoggedIn = true;
+                    adminSessionToken = savedToken;
+                    serverMemorySessionToken = savedToken;
+                }
+
+                if (window.location.hash === '#admin' || window.location.pathname.endsWith('/admin')) {
+                    navigateTo('admin');
+                } else {
+                    navigateTo('public');
+                }
+                return;
+            }
+
+            try {
+                useCloudDatabase = true;
+                app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                // Rule 3: Auth Before Queries
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                currentUser = auth.currentUser;
+                updateConnectionStatus(true);
+
+                // Pastikan dokumen state awal ada di Firestore
+                const docRef = getLotteryDocRef();
+                const snap = await getDoc(docRef);
+                if (!snap.exists()) {
+                    await setDoc(docRef, {
+                        ...appState,
+                        updatedAt: serverTimestamp()
+                    });
+                }
+
+                // Dengarkan perubahan real-time dari Firestore (Sinkronisasi lintas perangkat)
+                onSnapshot(docRef, (docSnap) => {
+                    if (docSnap.exists()) {
+                        const data = docSnap.data();
+                        appState = {
+                            title: data.title || "UNDIAN UTAMA",
+                            startNum: Number(data.startNum ?? 1),
+                            endNum: Number(data.endNum ?? 100),
+                            batchCount: Number(data.batchCount ?? 1),
+                            theme: data.theme || "theme-navy-gold",
+                            soundEnabled: data.soundEnabled !== false,
+                            drawnNumbers: Array.isArray(data.drawnNumbers) ? data.drawnNumbers : [],
+                            history: Array.isArray(data.history) ? data.history : [],
+                            lastDrawnBatch: Array.isArray(data.lastDrawnBatch) ? data.lastDrawnBatch : []
+                        };
+                        renderAllUI();
+                    }
+                }, (error) => {
+                    console.error("Firestore Snapshot Error:", error);
+                    updateConnectionStatus(false);
+                });
+
+                // Pulihkan sesi admin jika token masih valid di server
+                const savedToken = sessionStorage.getItem(SESSION_STORAGE_KEY);
+                if (savedToken) {
+                    const sessionSnap = await getDoc(getAdminSessionDocRef());
+                    if (sessionSnap.exists() && sessionSnap.data().token === savedToken) {
+                        isAdminLoggedIn = true;
+                        adminSessionToken = savedToken;
+                    } else {
+                        sessionStorage.removeItem(SESSION_STORAGE_KEY);
+                    }
+                }
+
+                // Cek URL hash atau pathname jika pengguna mengakses /admin atau #admin
+                if (window.location.hash === '#admin' || window.location.pathname.endsWith('/admin')) {
+                    navigateTo('admin');
+                } else {
+                    navigateTo('public');
+                }
+
+            } catch (error) {
+                console.error("Init Error, beralih ke mode sesi langsung:", error);
+                useCloudDatabase = false;
+                currentUser = { uid: 'local-session-' + crypto.randomUUID() };
+                renderAllUI();
+                navigateTo('public');
+            }
+        }
+
+        function updateConnectionStatus(isConnected) {
+            const dot = document.getElementById('connectionDot');
+            const text = document.getElementById('connectionStatus');
+            if (!dot || !text) return;
+            if (isConnected) {
+                dot.className = "w-2 h-2 rounded-full bg-emerald-400";
+                text.textContent = "Cloud Terhubung (Live)";
+                text.className = "text-emerald-400 font-semibold";
+            } else {
+                dot.className = "w-2 h-2 rounded-full bg-red-500";
+                text.textContent = "Terputus";
+                text.className = "text-red-400 font-semibold";
+            }
+        }
+
+        // ==========================================
+        // NAVIGASI HALAMAN & KEAMANAN SESI ADMIN
+        // ==========================================
+        window.navigateTo = (view) => {
+            const publicView = document.getElementById('publicView');
+            const loginView = document.getElementById('adminLoginView');
+            const dashView = document.getElementById('adminDashboardView');
+            const navPublicBtn = document.getElementById('navPublicBtn');
+            const navAdminBtn = document.getElementById('navAdminBtn');
+            const navAdminText = document.getElementById('navAdminText');
+
+            publicView.classList.add('hidden');
+            loginView.classList.add('hidden');
+            dashView.classList.add('hidden');
+
+            if (view === 'public') {
+                publicView.classList.remove('hidden');
+                navPublicBtn.classList.add('hidden');
+                navAdminBtn.classList.remove('hidden');
+                navAdminText.textContent = isAdminLoggedIn ? "Dashboard Admin" : "Admin";
+                if (window.location.hash === '#admin') {
+                    try {
+                        if (window.location.protocol !== 'blob:') {
+                            history.replaceState(null, '', window.location.pathname + window.location.search);
+                        } else {
+                            window.location.hash = '';
+                        }
+                    } catch (e) {}
+                }
+            } else if (view === 'admin') {
+                navPublicBtn.classList.remove('hidden');
+                if (isAdminLoggedIn && adminSessionToken) {
+                    dashView.classList.remove('hidden');
+                    navAdminText.textContent = "Dashboard Admin";
+                    populateAdminForm();
+                } else {
+                    loginView.classList.remove('hidden');
+                    navAdminText.textContent = "Login Admin";
+                    document.getElementById('loginErrorBox').classList.add('hidden');
+                }
+                try {
+                    if (window.location.protocol !== 'blob:') {
+                        history.replaceState(null, '', '#admin');
+                    } else {
+                        window.location.hash = 'admin';
+                    }
+                } catch (e) {}
+            }
+        };
+
+        window.togglePasswordVisibility = () => {
+            const input = document.getElementById('adminPasswordInput');
+            const icon = document.getElementById('eyeIcon');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.className = 'fas fa-eye-slash text-amber-400';
+            } else {
+                input.type = 'password';
+                icon.className = 'fas fa-eye';
+            }
+        };
+
+        window.handleAdminLogin = async (e) => {
+            e.preventDefault();
+            if (!currentUser) return;
+
+            const username = document.getElementById('adminUsernameInput').value.trim();
+            const password = document.getElementById('adminPasswordInput').value;
+            const errorBox = document.getElementById('loginErrorBox');
+            const errorText = document.getElementById('loginErrorText');
+            const btn = document.getElementById('btnLoginSubmit');
+
+            btn.disabled = true;
+            btn.textContent = "MEMVERIFIKASI...";
+
+            try {
+                const hashedInput = await sha256(password);
+
+                if (username === ADMIN_USERNAME && hashedInput === ADMIN_PASSWORD_HASH) {
+                    // Buat token sesi aman di Firestore atau memori sesi
+                    const token = crypto.randomUUID();
+                    if (useCloudDatabase) {
+                        await setDoc(getAdminSessionDocRef(), {
+                            token: token,
+                            uid: currentUser.uid,
+                            loginAt: serverTimestamp()
+                        });
+                    } else {
+                        serverMemorySessionToken = token;
+                    }
+
+                    isAdminLoggedIn = true;
+                    adminSessionToken = token;
+                    sessionStorage.setItem(SESSION_STORAGE_KEY, token);
+                    document.getElementById('adminPasswordInput').value = '';
+                    errorBox.classList.add('hidden');
+                    navigateTo('admin');
+                } else {
+                    errorText.textContent = "Username atau password salah! Silakan periksa kembali.";
+                    errorBox.classList.remove('hidden');
+                }
+            } catch (err) {
+                console.error("Login Error:", err);
+                errorText.textContent = "Terjadi kesalahan saat memverifikasi sesi.";
+                errorBox.classList.remove('hidden');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "MASUK KE DASHBOARD";
+            }
+        };
+
+        window.handleAdminLogout = async () => {
+            try {
+                if (currentUser && adminSessionToken) {
+                    if (useCloudDatabase) {
+                        await setDoc(getAdminSessionDocRef(), {
+                            token: null,
+                            uid: null,
+                            logoutAt: serverTimestamp()
+                        });
+                    } else {
+                        serverMemorySessionToken = null;
+                    }
+                }
+            } catch (e) {}
+            isAdminLoggedIn = false;
+            adminSessionToken = null;
+            sessionStorage.removeItem(SESSION_STORAGE_KEY);
+            navigateTo('public');
+            showModal("Logout Berhasil", "Anda telah keluar dari sesi Administrator.", "info");
+        };
+
+        // Verifikasi Sesi Server sebelum eksekusi aksi Admin
+        async function verifyServerAdminSession() {
+            if (!currentUser || !isAdminLoggedIn || !adminSessionToken) return false;
+            if (!useCloudDatabase) {
+                return adminSessionToken === serverMemorySessionToken;
+            }
+            try {
+                const snap = await getDoc(getAdminSessionDocRef());
+                if (snap.exists() && snap.data().token === adminSessionToken) {
+                    return true;
+                }
+            } catch (e) {
+                console.error("Session verify error:", e);
+            }
+            return false;
+        }
+
+        // ==========================================
+        // LOGIKA PENGACAKAN ATOMIK (ANTI NOMOR GANDA)
+        // ==========================================
+        window.handlePublicDraw = async () => {
+            if (isDrawing || !currentUser) return;
+
+            // Hitung nomor tersedia saat ini
+            const available = getAvailableNumbers();
+            if (available.length === 0) {
+                showModal("Undian Selesai", "SEMUA NOMOR SUDAH TERPILIH!", "warning");
+                return;
+            }
+
+            isDrawing = true;
+            const btnDraw = document.getElementById('btnDrawNumber');
+            const btnText = document.getElementById('btnDrawText');
+            const slotContainer = document.getElementById('slotNumberContainer');
+            const subMsg = document.getElementById('slotSubMessage');
+
+            btnDraw.disabled = true;
+            btnText.textContent = "MENGACAK...";
+            subMsg.textContent = "Sistem sedang mengacak secara adil & mengunci nomor di server...";
+
+            // Inisialisasi audio pada interaksi user
+            if (!localMuted && appState.soundEnabled) {
+                try { await Tone.start(); initAudio(); } catch (e) {}
+            }
+
+            // Mulai animasi slot machine visual
+            const countToDraw = Math.min(appState.batchCount, available.length);
+            const animInterval = setInterval(() => {
+                playTickSound();
+                let fakeHtml = '';
+                for (let i = 0; i < countToDraw; i++) {
+                    const randFake = available[Math.floor(Math.random() * available.length)];
+                    const sizeClass = countToDraw > 1 ? 'text-4xl sm:text-6xl md:text-7xl px-4 py-2 rounded-2xl bg-white/5 border dynamic-border' : 'text-6xl sm:text-8xl md:text-9xl';
+                    fakeHtml += `<div class="font-mono-num ${sizeClass} font-black text-amber-300/80 slot-rolling tracking-wider">${formatNumberPad(randFake)}</div>`;
+                }
+                slotContainer.innerHTML = fakeHtml;
+            }, 65);
+
+            try {
+                let drawnResult = [];
+
+                if (useCloudDatabase) {
+                    // Jalankan Transaksi Atomik Firestore agar 2 user yang klik bersamaan TIDAK AKAN mendapat nomor sama
+                    const docRef = getLotteryDocRef();
+
+                    await runTransaction(db, async (transaction) => {
+                        const sfDoc = await transaction.get(docRef);
+                        if (!sfDoc.exists()) throw new Error("Dokumen undian tidak ditemukan!");
+
+                        const data = sfDoc.data();
+                        const start = Number(data.startNum);
+                        const end = Number(data.endNum);
+                        const batch = Number(data.batchCount || 1);
+                        const currentDrawn = new Set(data.drawnNumbers || []);
+
+                        // Kumpulkan semua nomor yang benar-benar belum keluar di server saat milidetik transaksi ini
+                        const serverAvailable = [];
+                        for (let n = start; n <= end; n++) {
+                            if (!currentDrawn.has(n)) {
+                                serverAvailable.push(n);
+                            }
+                        }
+
+                        if (serverAvailable.length === 0) {
+                            throw new Error("ALL_DRAWN");
+                        }
+
+                        // Acak menggunakan Fisher-Yates Shuffle
+                        const shuffled = fisherYatesShuffle(serverAvailable);
+                        const takeCount = Math.min(batch, shuffled.length);
+                        drawnResult = shuffled.slice(0, takeCount);
+
+                        // Tambahkan ke daftar nomor keluar & riwayat
+                        const updatedDrawn = [...(data.drawnNumbers || []), ...drawnResult];
+                        const nowStr = new Date().toLocaleString('id-ID', {
+                            day: '2-digit', month: 'short', year: 'numeric',
+                            hour: '2-digit', minute: '2-digit', second: '2-digit'
+                        });
+
+                        const newHistoryItems = drawnResult.map(num => ({
+                            number: num,
+                            timestamp: nowStr,
+                            epoch: Date.now()
+                        }));
+
+                        const updatedHistory = [...newHistoryItems, ...(data.history || [])];
+
+                        transaction.update(docRef, {
+                            drawnNumbers: updatedDrawn,
+                            history: updatedHistory,
+                            lastDrawnBatch: drawnResult,
+                            updatedAt: serverTimestamp()
+                        });
+                    });
+                } else {
+                    // Pengacakan atomik in-memory dengan Fisher-Yates Shuffle
+                    const currentDrawn = new Set(appState.drawnNumbers || []);
+                    const localAvailable = [];
+                    for (let n = appState.startNum; n <= appState.endNum; n++) {
+                        if (!currentDrawn.has(n)) localAvailable.push(n);
+                    }
+                    if (localAvailable.length === 0) throw new Error("ALL_DRAWN");
+
+                    const shuffled = fisherYatesShuffle(localAvailable);
+                    const takeCount = Math.min(appState.batchCount || 1, shuffled.length);
+                    drawnResult = shuffled.slice(0, takeCount);
+
+                    const nowStr = new Date().toLocaleString('id-ID', {
+                        day: '2-digit', month: 'short', year: 'numeric',
+                        hour: '2-digit', minute: '2-digit', second: '2-digit'
+                    });
+
+                    const newHistoryItems = drawnResult.map(num => ({
+                        number: num,
+                        timestamp: nowStr,
+                        epoch: Date.now()
+                    }));
+
+                    appState.drawnNumbers = [...appState.drawnNumbers, ...drawnResult];
+                    appState.history = [...newHistoryItems, ...appState.history];
+                    appState.lastDrawnBatch = drawnResult;
+                }
+
+                // Tunggu minimal 1.4 detik agar animasi slot machine terasa dramatis
+                await new Promise(resolve => setTimeout(resolve, 1400));
+                clearInterval(animInterval);
+
+                // Tampilkan hasil akhir & efek kemenangan
+                playWinSound();
+                triggerConfetti();
+                if (!useCloudDatabase) renderAllUI();
+                renderSlotNumbers(drawnResult);
+                subMsg.innerHTML = `<span class="text-emerald-400 font-semibold"><i class="fas fa-check-circle mr-1"></i> Nomor berhasil dikunci & tersimpan!</span>`;
+
+            } catch (error) {
+                clearInterval(animInterval);
+                if (error.message === "ALL_DRAWN") {
+                    subMsg.innerHTML = `<span class="text-amber-400 font-bold">SEMUA NOMOR SUDAH TERPILIH</span>`;
+                } else {
+                    console.error("Transaction Error:", error);
+                    subMsg.innerHTML = `<span class="text-red-400">Terjadi kepadatan jaringan, silakan coba tekan kembali.</span>`;
+                }
+            } finally {
+                isDrawing = false;
+                updateDrawButtonState();
+            }
+        };
+
+        function triggerConfetti() {
+            try {
+                confetti({
+                    particleCount: 70,
+                    spread: 70,
+                    origin: { y: 0.6 },
+                    colors: ['#d4af37', '#f3e5ab', '#ffffff', '#38bdf8']
+                });
+            } catch (e) {}
+        }
+
+        // ==========================================
+        // AKSI ADMIN (SIMPAN, RESET, HAPUS RIWAYAT)
+        // ==========================================
+        function populateAdminForm() {
+            document.getElementById('cfgTitle').value = appState.title;
+            document.getElementById('cfgStartNum').value = appState.startNum;
+            document.getElementById('cfgEndNum').value = appState.endNum;
+            document.getElementById('cfgBatchCount').value = appState.batchCount;
+            document.getElementById('cfgTheme').value = appState.theme;
+            document.getElementById('cfgSoundEnabled').checked = appState.soundEnabled;
+        }
+
+        window.saveAdminSettings = async () => {
+            const isValid = await verifyServerAdminSession();
+            if (!isValid) {
+                showModal("Akses Ditolak", "Sesi admin tidak valid. Silakan login kembali.", "error", () => handleAdminLogout());
+                return;
+            }
+
+            const title = document.getElementById('cfgTitle').value.trim() || "UNDIAN UTAMA";
+            const startNum = parseInt(document.getElementById('cfgStartNum').value, 10);
+            const endNum = parseInt(document.getElementById('cfgEndNum').value, 10);
+            const batchCount = parseInt(document.getElementById('cfgBatchCount').value, 10);
+            const theme = document.getElementById('cfgTheme').value;
+            const soundEnabled = document.getElementById('cfgSoundEnabled').checked;
+
+            if (isNaN(startNum) || isNaN(endNum) || startNum < 0 || endNum <= startNum) {
+                showModal("Input Tidak Valid", "Nomor Akhir harus lebih besar dari Nomor Awal (minimal 0).", "error");
+                return;
+            }
+
+            if ((endNum - startNum + 1) > 10000) {
+                showModal("Batas Maksimal", "Untuk performa optimal, rentang maksimal adalah 10.000 nomor.", "warning");
+                return;
+            }
+
+            if (isNaN(batchCount) || batchCount < 1 || batchCount > 20) {
+                showModal("Input Tidak Valid", "Jumlah nomor diacak harus antara 1 sampai 20.", "error");
+                return;
+            }
+
+            const btn = document.getElementById('btnSaveSettings');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> MENYIMPAN...';
+
+            try {
+                // Filter nomor keluar yang mungkin berada di luar rentang baru
+                const validDrawn = appState.drawnNumbers.filter(n => n >= startNum && n <= endNum);
+                const validHistory = appState.history.filter(h => h.number >= startNum && h.number <= endNum);
+
+                if (useCloudDatabase) {
+                    await updateDoc(getLotteryDocRef(), {
+                        title,
+                        startNum,
+                        endNum,
+                        batchCount,
+                        theme,
+                        soundEnabled,
+                        drawnNumbers: validDrawn,
+                        history: validHistory,
+                        updatedAt: serverTimestamp()
+                    });
+                } else {
+                    appState = {
+                        ...appState,
+                        title,
+                        startNum,
+                        endNum,
+                        batchCount,
+                        theme,
+                        soundEnabled,
+                        drawnNumbers: validDrawn,
+                        history: validHistory
+                    };
+                    renderAllUI();
+                }
+
+                showModal("Pengaturan Tersimpan", "Konfigurasi berhasil disimpan dan langsung diterapkan ke halaman pengacakan publik.", "success");
+            } catch (error) {
+                console.error("Save Settings Error:", error);
+                showModal("Gagal Menyimpan", "Terjadi kesalahan saat menyimpan pengaturan.", "error");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-save"></i> SIMPAN PENGATURAN';
+            }
+        };
+
+        window.confirmResetDraw = () => {
+            showModal(
+                "Reset Pengacakan?",
+                "Semua nomor yang sudah terpilih akan dikembalikan ke daftar tersedia dan riwayat pengacakan akan dikosongkan. Pengaturan judul & rentang tetap dipertahankan.",
+                "warning",
+                async () => {
+                    const isValid = await verifyServerAdminSession();
+                    if (!isValid) return showModal("Akses Ditolak", "Sesi admin tidak valid.", "error");
+
+                    try {
+                        if (useCloudDatabase) {
+                            await updateDoc(getLotteryDocRef(), {
+                                drawnNumbers: [],
+                                history: [],
+                                lastDrawnBatch: [],
+                                updatedAt: serverTimestamp()
+                            });
+                        } else {
+                            appState.drawnNumbers = [];
+                            appState.history = [];
+                            appState.lastDrawnBatch = [];
+                            renderAllUI();
+                        }
+                        showModal("Reset Berhasil", "Sistem pengacakan telah di-reset ke kondisi awal.", "success");
+                    } catch (e) {
+                        showModal("Gagal Reset", "Terjadi kesalahan pada sistem.", "error");
+                    }
+                }
+            );
+        };
+
+        window.confirmClearHistory = () => {
+            showModal(
+                "Hapus Semua Riwayat?",
+                "Tindakan ini akan menghapus seluruh daftar riwayat nomor yang pernah keluar secara permanen.",
+                "error",
+                async () => {
+                    const isValid = await verifyServerAdminSession();
+                    if (!isValid) return showModal("Akses Ditolak", "Sesi admin tidak valid.", "error");
+
+                    try {
+                        if (useCloudDatabase) {
+                            await updateDoc(getLotteryDocRef(), {
+                                drawnNumbers: [],
+                                history: [],
+                                lastDrawnBatch: [],
+                                updatedAt: serverTimestamp()
+                            });
+                        } else {
+                            appState.drawnNumbers = [];
+                            appState.history = [];
+                            appState.lastDrawnBatch = [];
+                            renderAllUI();
+                        }
+                        showModal("Riwayat Dihapus", "Seluruh riwayat nomor keluar berhasil dihapus.", "success");
+                    } catch (e) {
+                        showModal("Gagal Menghapus", "Terjadi kesalahan pada sistem.", "error");
+                    }
+                }
+            );
+        };
+
+        window.confirmClearHistory = () => {
+            showModal(
+                "Hapus Semua Riwayat?",
+                "Tindakan ini akan menghapus seluruh daftar riwayat nomor yang pernah keluar secara permanen dari database.",
+                "error",
+                async () => {
+                    const isValid = await verifyServerAdminSession();
+                    if (!isValid) return showModal("Akses Ditolak", "Sesi admin tidak valid.", "error");
+
+                    try {
+                        await updateDoc(getLotteryDocRef(), {
+                            drawnNumbers: [],
+                            history: [],
+                            lastDrawnBatch: [],
+                            updatedAt: serverTimestamp()
+                        });
+                        showModal("Riwayat Dihapus", "Seluruh riwayat nomor keluar berhasil dihapus.", "success");
+                    } catch (e) {
+                        showModal("Gagal Menghapus", "Terjadi kesalahan pada server.", "error");
+                    }
+                }
+            );
+        };
+
+        // ==========================================
+        // RENDER UI & HELPER DATA
+        // ==========================================
+        function getAvailableNumbers() {
+            const drawnSet = new Set(appState.drawnNumbers);
+            const avail = [];
+            for (let n = appState.startNum; n <= appState.endNum; n++) {
+                if (!drawnSet.has(n)) avail.push(n);
+            }
+            return avail;
+        }
+
+        function formatNumberPad(num) {
+            const maxDigits = String(appState.endNum).length;
+            return String(num).padStart(Math.max(2, maxDigits), '0');
+        }
+
+        function renderSlotNumbers(numbersArray) {
+            const container = document.getElementById('slotNumberContainer');
+            if (!numbersArray || numbersArray.length === 0) {
+                container.innerHTML = `<div id="mainSlotNumber" class="font-mono-num text-6xl sm:text-8xl md:text-9xl font-black gold-shimmer tracking-wider select-none">---</div>`;
+                return;
+            }
+
+            const count = numbersArray.length;
+            const sizeClass = count > 1
+                ? 'text-4xl sm:text-6xl md:text-7xl px-5 py-3 rounded-2xl bg-white/5 border-2 dynamic-border shadow-lg'
+                : 'text-6xl sm:text-8xl md:text-9xl';
+
+            container.innerHTML = numbersArray.map(num => `
+                <div class="font-mono-num ${sizeClass} font-black gold-shimmer tracking-wider select-none">
+                    ${formatNumberPad(num)}
+                </div>
+            `).join('');
+        }
+
+        function updateDrawButtonState() {
+            const available = getAvailableNumbers();
+            const btnDraw = document.getElementById('btnDrawNumber');
+            const btnText = document.getElementById('btnDrawText');
+            const subMsg = document.getElementById('slotSubMessage');
+
+            if (available.length === 0) {
+                btnDraw.disabled = true;
+                btnText.textContent = "SEMUA NOMOR SUDAH TERPILIH";
+                subMsg.innerHTML = `<span class="text-amber-400 font-black text-base sm:text-lg tracking-wider uppercase"><i class="fas fa-flag-checkered mr-1.5"></i> SEMUA NOMOR SUDAH TERPILIH</span>`;
+            } else if (!isDrawing) {
+                btnDraw.disabled = false;
+                btnText.textContent = appState.batchCount > 1 ? `ACAK ${Math.min(appState.batchCount, available.length)} NOMOR` : "ACAK NOMOR";
+            }
+        }
+
+        function renderAllUI() {
+            // Terapkan Tema
+            document.body.className = `${appState.theme} dynamic-bg-main min-h-screen flex flex-col justify-between transition-colors duration-300`;
+
+            const totalCount = Math.max(0, appState.endNum - appState.startNum + 1);
+            const drawnCount = appState.drawnNumbers.length;
+            const availableList = getAvailableNumbers();
+            const remainingCount = availableList.length;
+
+            // Update Halaman Publik
+            document.getElementById('displayEventTitle').textContent = appState.title;
+
+            document.getElementById('statDrawnCount').textContent = drawnCount;
+
+            if (!isDrawing) {
+                renderSlotNumbers(appState.lastDrawnBatch);
+                updateDrawButtonState();
+            }
+
+            // Render Riwayat Publik (Simple)
+            const historyContainer = document.getElementById('publicHistoryContainer');
+            if (appState.history.length === 0) {
+                historyContainer.innerHTML = `
+                    <div class="text-center py-6 text-slate-500 text-xs">
+                        Belum ada nomor yang keluar.
+                    </div>`;
+            } else {
+                historyContainer.innerHTML = appState.history.map((item, idx) => {
+                    const orderNumber = appState.history.length - idx;
+                    const isLatest = idx === 0;
+                    return `
+                        <div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl ${isLatest ? 'bg-amber-500/10 border border-amber-500/40' : 'bg-slate-950/50 border border-slate-800/60'}">
+                            <div class="flex items-center gap-3">
+                                <span class="text-xs font-bold text-slate-500 w-7">#${orderNumber}</span>
+                                <span class="font-mono-num text-lg sm:text-xl font-black ${isLatest ? 'dynamic-text-accent' : 'text-white'}">
+                                    ${formatNumberPad(item.number)}
+                                </span>
+                                ${isLatest ? '<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-500 text-slate-950 uppercase">Baru</span>' : ''}
+                            </div>
+                            <span class="text-[11px] text-slate-400">${item.timestamp || '-'}</span>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // Update Dashboard Admin (jika sedang terbuka)
+            document.getElementById('adminStatRange').textContent = `${appState.startNum} - ${appState.endNum}`;
+            document.getElementById('adminStatTotal').textContent = totalCount;
+            document.getElementById('adminStatDrawn').textContent = drawnCount;
+            document.getElementById('adminStatAvailable').textContent = remainingCount;
+
+            document.getElementById('adminDrawnBadge').textContent = drawnCount;
+            document.getElementById('adminAvailBadge').textContent = remainingCount;
+
+            const adminDrawnEl = document.getElementById('adminDrawnNumbersList');
+            if (drawnCount === 0) {
+                adminDrawnEl.innerHTML = `<span class="text-slate-500">Belum ada nomor keluar.</span>`;
+            } else {
+                adminDrawnEl.innerHTML = appState.drawnNumbers.map(n => `
+                    <span class="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 font-bold">
+                        ${formatNumberPad(n)}
+                    </span>
+                `).join('');
+            }
+
+            const adminAvailEl = document.getElementById('adminAvailableNumbersList');
+            if (remainingCount === 0) {
+                adminAvailEl.innerHTML = `<span class="text-amber-400 font-semibold">Semua nomor sudah terpilih.</span>`;
+            } else {
+                // Batasi render maksimal 500 badge agar DOM tetap ringan jika rentang ribuan
+                const displaySlice = availableList.slice(0, 500);
+                let html = displaySlice.map(n => `
+                    <span class="px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-slate-300">
+                        ${formatNumberPad(n)}
+                    </span>
+                `).join('');
+                if (availableList.length > 500) {
+                    html += `<span class="px-2 py-0.5 text-slate-400 italic">+${availableList.length - 500} nomor lainnya...</span>`;
+                }
+                adminAvailEl.innerHTML = html;
+            }
+        }
+
+        // Jalankan inisialisasi saat halaman dimuat
+        window.addEventListener('load', initApp);
+    </script>
+</body>
+</html>
